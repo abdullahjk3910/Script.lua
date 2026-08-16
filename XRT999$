@@ -1,0 +1,202 @@
+-- [[ MM2 XRT - THE FINAL ULTIMATE ]] --
+local lp = game.Players.LocalPlayer
+local Settings = {
+    ESP = false,
+    GunESP = false,
+    KillMurd = false,
+    AutoGun = false,
+    AimLock = false,
+    MenuOpened = true,
+    LockUI = false
+}
+
+local ScreenGui = Instance.new("ScreenGui", game:GetService("CoreGui"))
+local AllExt = {}
+
+-- [ ฟังก์ชันเช็คบทบาทละเอียด ]
+local function GetRole(plr)
+    if not plr or not plr.Character then return "Innocent" end
+    local char = plr.Character
+    local bp = plr:FindFirstChild("Backpack")
+    if char:FindFirstChild("Knife") or (bp and bp:FindFirstChild("Knife")) then return "Murderer" end
+    if char:FindFirstChild("Gun") or (bp and bp:FindFirstChild("Gun")) then return "Sheriff" end
+    return "Innocent"
+end
+
+-- [ ฟังก์ชันสีรุ้ง ]
+local function Rainbow(obj)
+    task.spawn(function()
+        while obj and obj.Parent do
+            obj.Color = Color3.fromHSV(tick() % 5 / 5, 1, 1)
+            task.wait()
+        end
+    end)
+end
+
+-- [ ป้ายบนหัว ]
+local function MakeTag(char, txt, col)
+    local head = char:FindFirstChild("Head")
+    if not head then return end
+    local tag = head:FindFirstChild("XRT_Tag") or Instance.new("BillboardGui", head)
+    tag.Name = "XRT_Tag"
+    tag.Size = UDim2.new(0, 150, 0, 50)
+    tag.AlwaysOnTop = true
+    tag.ExtentsOffset = Vector3.new(0, 3, 0)
+    
+    local lbl = tag:FindFirstChild("Label") or Instance.new("TextLabel", tag)
+    lbl.Name = "Label"
+    lbl.Size = UDim2.new(1, 0, 1, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = txt
+    lbl.TextColor3 = col
+    lbl.TextStrokeTransparency = 0
+    lbl.TextScaled = true
+    lbl.Font = Enum.Font.SourceSansBold
+    
+    local st = lbl:FindFirstChild("Stroke") or Instance.new("UIStroke", lbl)
+    st.Name = "Stroke"
+    st.Thickness = 2
+    Rainbow(st)
+end
+
+-----------------------------------------
+-- [ UI หลัก ]
+-----------------------------------------
+local Main = Instance.new("Frame", ScreenGui)
+Main.Name = "MainFrame"
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Main.Size = UDim2.new(0, 220, 0, 320)
+Main.Position = UDim2.new(0.5, -110, 0.3, 0)
+Main.Draggable = true
+Main.Active = true
+Main.Visible = true
+
+local MStroke = Instance.new("UIStroke", Main)
+MStroke.Thickness = 3
+Rainbow(MStroke)
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Text = "MM2 XRT - MARK SHOP"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+
+local function AddBtn(txt, y, conf)
+    local b = Instance.new("TextButton", Main)
+    b.Size = UDim2.new(1, -20, 0, 40)
+    b.Position = UDim2.new(0, 10, 0, y)
+    b.Text = txt..": ปิด"
+    b.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.SourceSansBold
+    b.MouseButton1Click:Connect(function()
+        Settings[conf] = not Settings[conf]
+        b.Text = txt..(Settings[conf] and ": เปิด" or ": ปิด")
+        b.BackgroundColor3 = Settings[conf] and Color3.fromRGB(0,120,0) or Color3.fromRGB(35,35,35)
+    end)
+end
+
+AddBtn("มองคน (ESP)", 60, "ESP")
+AddBtn("มองปืนตก (GunESP)", 110, "GunESP")
+AddBtn("ล็อกเป้า (AimLock)", 160, "AimLock")
+AddBtn("ยิงออโต้ (Trigger)", 210, "KillMurd")
+AddBtn("เก็บปืนออโต้ (TP)", 260, "AutoGun")
+
+-----------------------------------------
+-- [ ปุ่มลอย ]
+-----------------------------------------
+local function ExtBtn(txt, pos, conf)
+    local b = Instance.new("TextButton", ScreenGui)
+    b.Size = UDim2.new(0, 90, 0, 45)
+    b.Position = pos
+    b.Text = txt
+    b.BackgroundColor3 = Color3.fromRGB(20,20,20)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.SourceSansBold
+    b.Draggable = true
+    
+    local s = Instance.new("UIStroke", b)
+    s.Thickness = 2
+    Rainbow(s)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,10)
+    
+    b.MouseButton1Click:Connect(function()
+        if conf == "MenuOpened" then
+            Settings.MenuOpened = not Settings.MenuOpened
+            Main.Visible = Settings.MenuOpened
+            b.Text = Settings.MenuOpened and "ซ่อนเมนู" or "เปิดเมนู"
+        elseif conf == "LockUI" then
+            Settings.LockUI = not Settings.LockUI
+            b.Text = Settings.LockUI and "ล็อก: ON" or "ล็อก: OFF"
+            for _, btn in pairs(AllExt) do btn.Draggable = not Settings.LockUI end
+            b.Draggable = not Settings.LockUI
+        else
+            Settings[conf] = not Settings[conf]
+            b.TextColor3 = Settings[conf] and Color3.new(0,1,0) or Color3.new(1,0,0)
+        end
+    end)
+    table.insert(AllExt, b)
+end
+
+ExtBtn("ซ่อนเมนู", UDim2.new(0,10,0.2,0), "MenuOpened")
+ExtBtn("Esp", UDim2.new(0,10,0.3,0), "ESP")
+ExtBtn("ล็อกฆตก", UDim2.new(0,10,0.4,0), "AimLock")
+ExtBtn("เก็บปืน", UDim2.new(0,10,0.5,0), "AutoGun")
+ExtBtn("ล็อกปุ่ม: OFF", UDim2.new(0,10,0.6,0), "LockUI")
+
+-----------------------------------------
+-- [ ระบบ Loop ]
+-----------------------------------------
+task.spawn(function()
+    while true do
+        task.wait(0.01)
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+                local char = v.Character
+                local role = GetRole(v)
+                
+                -- ล็อกเป้า
+                if Settings.AimLock and role == "Murderer" and v ~= lp then
+                    workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, char.HumanoidRootPart.Position)
+                end
+                
+                -- ESP
+                if Settings.ESP then
+                    local hl = char:FindFirstChild("XRT_ESP") or Instance.new("Highlight", char)
+                    hl.Name = "XRT_ESP"
+                    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                    if role == "Murderer" then
+                        hl.Enabled = true
+                        hl.FillColor = Color3.fromRGB(150, 0, 0)
+                        hl.OutlineColor = Color3.new(1,0,0)
+                        MakeTag(char, "ไอชั่ว", Color3.new(1,0,0))
+                    elseif role == "Sheriff" then
+                        hl.Enabled = true
+                        hl.FillColor = Color3.fromRGB(0, 0, 150)
+                        hl.OutlineColor = Color3.new(0,0.5,1)
+                        MakeTag(char, "นายอำเภอ", Color3.new(0,0.5,1))
+                    else
+                        hl.Enabled = false
+                        if char.Head:FindFirstChild("XRT_Tag") then char.Head.XRT_Tag:Destroy() end
+                    end
+                else
+                    if char:FindFirstChild("XRT_ESP") then char.XRT_ESP:Destroy() end
+                    if char.Head:FindFirstChild("XRT_Tag") then char.Head.XRT_Tag:Destroy() end
+                end
+            end
+        end
+        
+        -- เก็บปืน
+        if Settings.AutoGun then
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("TouchTransmitter") and v.Parent and (v.Parent.Name == "GunDrop" or v.Parent.Name == "GunPart") then
+                    local g = v.Parent
+                    local r = lp.Character.HumanoidRootPart
+                    local p = r.CFrame
+                    repeat r.CFrame = g.CFrame task.wait() until not g or not g.Parent or not Settings.AutoGun
+                    r.CFrame = p break
+                end
+            end
+        end
+    end
+end)
